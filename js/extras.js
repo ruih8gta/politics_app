@@ -56,12 +56,16 @@ export function summaryLines(snapshot, issueData, today) {
     const s = rulingStatus(houseForDiagram(data, h));
     return s.hasSupermajority ? `<b>${term('3分の2', '3分の2')}を超える</b>` : s.hasMajority ? `<b>${term('過半数')}</b>を持つ` : `<b>${term('過半数')}まであと${s.toMajority}議席</b>`;
   };
-  const focus = issueData.agenda.find((a) => a.bill && a.bill.current >= 0) || issueData.agenda[0];
+  const bills = issueData.agenda.filter((a) => a.bill);
+  const enacted = bills.filter((a) => a.bill.current === a.bill.stages.length - 1);
+  const focus = bills.find((a) => a.bill.current >= 0 && a.bill.current < a.bill.stages.length - 1) || issueData.agenda[0];
+  const name = (a) => `<b>${esc(a.shortTitle || a.title.replace(/（.*?）/, ''))}</b>`;
   const next = [...snapshot.calendar].filter((e) => isUpcoming(e, today)).sort((a, b) => a.date.localeCompare(b.date))[0];
   return [
     `首相は<b>${esc(g.primeMinister.replace(/\s+/g, ''))}</b>氏。${term('与党')}は${g.coalition.map(esc).join('と')}の${term('連立')}。`,
     `${ruby('衆議院', 'しゅうぎいん')}は与党が${phrase('lower')}、${ruby('参議院', 'さんぎいん')}は${phrase('upper')}。`,
-    `国会の焦点は<b>${esc(focus.title.replace(/（.*?）/, ''))}</b>（${esc(focus.status)}）。` + (next ? `次の節目は${jdate(next.date)}の${esc(next.title.replace(/\s+/g, ''))}。` : ''),
+    (enacted.length ? `直近の国会で${enacted.map(name).join('と')}が成立。` : `国会の焦点は${name(focus)}（${esc(focus.status)}）。`) +
+      (next ? `次の節目は${jdate(next.date)}の${esc(next.title.replace(/\s+/g, '').replace(/（.*?）/, ''))}。` : ''),
   ];
 }
 
